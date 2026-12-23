@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080f19">
+  <meta name="description" content="A real-time NSE stock monitor with intraday charts and UT Bot signals.">
+  <title>Stock Radar — Market Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261224-fontscale">
+  <script src="https://cdn.jsdelivr.net/npm/klinecharts/dist/umd/klinecharts.min.js"></script>
+</head>
+<body>
+
+<header class="header">
+  <a class="brand" href="/" aria-label="Stock Radar home">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M5 23.5 11.2 16l4.6 4.1L26.5 8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 8h7v7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+    <span class="brand-copy"><strong>stock<span>radar</span></strong><small>MARKET MONITOR</small></span>
+  </a>
+
+  <div class="header-divider"></div>
+  <div class="connection-pill" id="connection-pill">
+    <span class="status-dot" id="connection-dot"></span>
+    <span id="connection">Connecting…</span>
+  </div>
+  <span class="tf-badge" id="tf-badge">5m</span>
+
+  <div class="header-spacer"></div>
+  <div class="market-clock"><span class="clock-label">MARKET TIME</span><strong class="clock" id="clock">—</strong></div>
+  <button class="header-btn" id="btn-week"><span class="btn-icon">◷</span> History</button>
+  <button class="header-btn header-btn-primary" id="btn-settings"><span class="btn-icon">⚙</span> Settings</button>
+</header>
+
+<main class="main">
+  <!-- DASHBOARD -->
+  <section id="dashboard-view" class="dashboard-view">
+    <div class="page-heading">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-line"></span> NSE · EQUITY MARKETS</div>
+        <h1>Market overview</h1>
+        <p class="page-subtitle">Track intraday price action, market momentum and UT Bot signals in one place.</p>
+      </div>
+      <div class="session-card">
+        <span class="session-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 17.5 9 12l3 2.5L20 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 6H20v4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div><strong>Live market feed</strong><small>Streaming quotes · <span id="session-timeframe">5-minute</span> candles</small></div>
+      </div>
+    </div>
+
+    <div class="summary-grid" aria-label="Market summary">
+      <article class="metric-card metric-primary">
+        <div class="metric-top"><span class="metric-label">Advancing stocks</span><span class="metric-icon icon-teal"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18V9m5 9V5m5 13v-6m5 6V3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></div>
+        <div class="metric-value" id="sum-count">0</div>
+        <div class="metric-foot"><span class="metric-dot"></span> Stocks above previous close</div>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top"><span class="metric-label">Average change</span><span class="metric-icon icon-blue"><svg viewBox="0 0 24 24" fill="none"><path d="m4 16 5-5 3 2 8-8M14 5h6v6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+        <div class="metric-value" id="sum-avg">—</div>
+        <div class="metric-foot">Across visible stocks</div>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top"><span class="metric-label">Top performer</span><span class="metric-icon icon-violet"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 2.6 5.3 5.9.9-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.2 5.9-.9L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></div>
+        <div class="metric-value metric-value-compact" id="sum-top">—</div>
+        <div class="metric-foot">Highest percentage gain</div>
+      </article>
+      <article class="metric-card">
+        <div class="metric-top"><span class="metric-label">Total traded volume</span><span class="metric-icon icon-amber"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V9m5 10V5m5 14v-7m5 7V3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span></div>
+        <div class="metric-value metric-value-compact" id="sum-vol">—</div>
+        <div class="metric-foot">Combined volume · filtered list</div>
+      </article>
+      <article class="metric-card signal-metric">
+        <div class="metric-top"><span class="metric-label">UT Bot signals</span><span class="metric-icon icon-slate"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18m-6-6 6 6 6-6M6 9l6-6 6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+        <div class="signal-counts">
+          <div><strong class="up" id="sum-buys">0</strong><span>BUY</span></div>
+          <i></i>
+          <div><strong class="down" id="sum-sells">0</strong><span>SELL</span></div>
+        </div>
+        <div class="metric-foot">Completed-candle signals</div>
+      </article>
+    </div>
+
+    <section class="watchlist-panel">
+      <div class="panel-heading">
+        <div>
+          <div class="panel-title-row"><h2>Live watchlist</h2><span class="live-tag"><i></i> LIVE</span></div>
+          <p>Click any stock to open its interactive chart and indicators.</p>
+        </div>
+        <div class="watchlist-meta"><span id="visible-count">0 stocks</span><span class="meta-separator"></span><span>Sorted by gain</span></div>
+      </div>
+
+      <div class="filter-area">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <input id="search" class="input search" placeholder="Search symbol or company" autocomplete="off" aria-label="Search symbol or company">
+          <kbd>/</kbd>
+        </div>
+        <div class="filter-divider"></div>
+        <label class="filter-field"><span>MIN PRICE</span><input id="minPrice" class="input num" type="number" min="0" placeholder="₹ 0" step="0.1"></label>
+        <label class="filter-field"><span>MAX PRICE</span><input id="maxPrice" class="input num" type="number" min="0" placeholder="No limit" step="0.1"></label>
+        <label class="filter-field"><span>MIN CHANGE</span><input id="minChange" class="input num" type="number" placeholder="0.0 %" step="0.1"></label>
+        <label class="filter-field"><span>MIN VOLUME</span><input id="minVolume" class="input num" type="number" min="0" placeholder="0" step="1000"></label>
+        <label class="filter-field signal-filter"><span>SIGNAL</span><select id="signalFilter" class="input select"><option value="ALL">All signals</option><option value="BUY">BUY only</option><option value="SELL">SELL only</option><option value="NONE">No signal</option></select></label>
+        <button id="btn-reset" class="reset-btn">Reset filters <span>↺</span></button>
+      </div>
+
+      <div class="table-scroll">
+        <table class="stock-table" id="stocks-table">
+          <thead>
+            <tr>
+              <th data-sort="symbol" class="symbol-col">STOCK / SYMBOL</th>
+              <th class="col-spark">PRICE ACTION</th>
+              <th data-sort="ltp" class="num">LTP</th>
+              <th data-sort="change_pct" class="num">CHANGE</th>
+              <th data-sort="open" class="num">OPEN</th>
+              <th data-sort="high" class="num">HIGH</th>
+              <th data-sort="low" class="num">LOW</th>
+              <th data-sort="prev" class="num">PREV. CLOSE</th>
+              <th data-sort="volume" class="num">VOLUME</th>
+              <th data-sort="atp" class="num">AVG. PRICE</th>
+              <th data-sort="signal" class="signal-col">UT SIGNAL</th>
+              <th data-sort="signal_time" class="num">SIGNAL TIME</th>
+            </tr>
+          </thead>
+          <tbody id="stocks-body"></tbody>
+        </table>
+      </div>
+      <div class="table-footer"><span><span class="footer-dot"></span> Data supplied by Upstox</span><span>Market data is delayed or subject to provider availability.</span></div>
+    </section>
+    <div class="disclaimer">Stock Radar is a market-data monitor, not investment advice. Signals are technical indicators and are not recommendations.</div>
+  </section>
+
+  <!-- CHART VIEW -->
+  <section id="chart-view" class="hidden">
+    <div class="chart-page-heading">
+      <button class="back-btn" id="btn-back"><svg viewBox="0 0 24 24" fill="none"><path d="M19 12H5m7 7-7-7 7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> Watchlist</button>
+      <div class="chart-breadcrumb">MARKET / <span id="chart-breadcrumb-symbol">STOCK</span></div>
+    </div>
+    <div class="chart-shell">
+      <div class="chart-header">
+        <div class="chart-identity"><div class="chart-symbol" id="chart-symbol">—</div><div class="chart-name" id="chart-name"></div></div>
+        <div class="chart-price-block"><span class="chart-ltp" id="chart-ltp">—</span><span class="chart-chg" id="chart-chg"></span><span class="chart-sig" id="chart-sig"></span></div>
+        <div class="chart-actions"><button class="ct-btn" id="btn-fit-latest">Go to latest ↗</button><button class="ct-btn" id="btn-close-chart">Close</button></div>
+      </div>
+      <div class="ind-bar"><span class="ind-label">OVERLAYS</span><button class="ind-btn active" data-ind="MA" data-pane="main">MA</button><button class="ind-btn" data-ind="EMA" data-pane="main">EMA</button><button class="ind-btn" data-ind="BOLL" data-pane="main">BOLL</button><button class="ind-btn" data-ind="SAR" data-pane="main">SAR</button><span class="ind-sep"></span><span class="ind-label secondary-label">INDICATORS</span><button class="ind-btn active" data-ind="VOL" data-pane="sub">VOL</button><button class="ind-btn" data-ind="MACD" data-pane="sub">MACD</button><button class="ind-btn" data-ind="RSI" data-pane="sub">RSI</button><button class="ind-btn" data-ind="KDJ" data-pane="sub">KDJ</button></div>
+      <div class="chart-wrap"><div id="kline-chart"></div><div class="chart-empty hidden" id="chart-empty"><div class="spinner"></div><div id="chart-empty-text">Loading chart…</div></div></div>
+      <div class="chart-stats" id="chart-stats"></div>
+    </div>
+  </section>
+</main>
+
+<!-- Settings modal -->
+<div class="modal hidden" id="settings-modal"><div class="modal-content">
+  <div class="modal-header"><div><span class="modal-kicker">STRATEGY CONFIGURATION</span><h2>UT Bot settings</h2></div><button class="close-btn" data-close="settings-modal" aria-label="Close">×</button></div>
+  <div class="modal-body">
+    <div class="field"><label for="in-keyvalue">Key value <small>ATR multiplier</small></label><input type="number" id="in-keyvalue" min="0.1" max="20" step="0.1"><div class="field-hint">Higher values produce fewer, more selective signals. Default: 2.0.</div></div>
+    <div class="field"><label for="in-atrperiod">ATR period</label><input type="number" id="in-atrperiod" min="1" max="100" step="1"><div class="field-hint">Wilder ATR calculation length. Default: 10.</div></div>
+    <div class="modal-actions"><button class="btn-ghost" data-close="settings-modal">Cancel</button><button class="btn-primary" id="btn-save-settings">Save & recalculate</button></div>
+  </div>
+</div></div>
+
+<!-- History modal -->
+<div class="modal hidden" id="week-modal"><div class="modal-content modal-wide">
+  <div class="modal-header"><div><span class="modal-kicker">RECENT SESSIONS</span><h2>Market history</h2></div><button class="close-btn" data-close="week-modal" aria-label="Close">×</button></div>
+  <div class="week-tabs" id="week-tabs"></div><div id="week-content"></div>
+</div></div>
+<div class="toast-wrap" id="toasts"></div>
+<script src="{{ url_for('static', filename='app.js') }}?v=20261224-fontscale"></script>
+</body>
+</html>
